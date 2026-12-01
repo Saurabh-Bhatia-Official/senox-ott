@@ -1,0 +1,95 @@
+name: Deploy Production (Vercel + Render + Release)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-before-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run Backend Tests
+        working-directory: backend
+        run: mvn -B test
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Run Flutter Tests
+        working-directory: frontend
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+  deploy-backend-render:
+    needs: verify-before-deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render Deploy Hook
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "RENDER_DEPLOY_HOOK_URL secret not set yet; skipping manual hook trigger."
+            exit 0
+          fi
+          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+
+  deploy-frontend-vercel:
+    needs: verify-before-deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Flutter Web Release
+        working-directory: frontend
+        env:
+          API_BASE_URL: ${{ vars.PRODUCTION_API_URL }}
+          IMAGEKIT_URL_ENDPOINT: ${{ vars.IMAGEKIT_URL_ENDPOINT }}
+        run: |
+          flutter pub get
+          flutter build web --release \
+            --dart-define="API_BASE_URL=${API_BASE_URL:-https://senox-ott-backend.onrender.com}" \
+            --dart-define="IMAGEKIT_URL_ENDPOINT=${IMAGEKIT_URL_ENDPOINT:-https://ik.imagekit.io/senox}"
+      - name: Copy vercel.json into build/web
+        run: cp frontend/vercel.json frontend/build/web/vercel.json
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "VERCEL_TOKEN secret not set yet; add Vercel secrets in GitHub Settings to enable automated deploys."
+            exit 0
+          fi
+          npx --yes vercel@latest deploy --prod --yes \
+            --token="$VERCEL_TOKEN" \
+            frontend/build/web
+
+  create-release:
+    needs: [deploy-backend-render, deploy-frontend-vercel]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag & Create Versioned Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.1.${{ github.run_number }}"
+          git tag "$TAG"
+          git push origin "$TAG" || true
+          gh release create "$TAG" --title "Senox OTT $TAG" --notes "Automated release from main (${{ github.sha }})" || true

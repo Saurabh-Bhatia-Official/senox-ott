@@ -1,0 +1,56 @@
+class AppStrings {
+  static const Map<String, Map<String, String>> _values = {
+    'en': {
+      'app_title': 'Senox OTT',
+      'home': 'Home',
+      'discover': 'Discover',
+      'watchlist': 'Watchlist',
+      'plans': 'Plans',
+      'profile': 'Profile',
+      'creator_studio': 'Creator Studio',
+      'admin_panel': 'Admin Panel',
+      'advertiser_portal': 'Advertiser Portal',
+      'featured': 'Featured',
+      'trending': 'Trending Now',
+      'recently_added': 'Recently Added',
+      'popular_series': 'Popular Series',
+      'continue_watching': 'Continue Watching',
+      'recommended': 'Recommended For You',
+      'search_hint': 'Search titles, creators, genres...',
+      'watch_now': 'Watch Now',
+      'subscribe': 'Subscribe',
+      'login': 'Sign In',
+      'register': 'Create Account',
+      'logout': 'Sign Out',
+      'support': 'Support & Grievance',
+    },
+    'hi': {
+      'app_title': 'सेनॉक्स ओटीटी',
+      'home': 'होम',
+      'discover': 'खोजें',
+      'watchlist': 'वॉचलिस्ट',
+      'plans': 'प्लान्स',
+      'profile': 'प्रोफ़ाइल',
+      'creator_studio': 'क्रिएटर स्टूडियो',
+      'admin_panel': 'एडमिन पैनल',
+      'advertiser_portal': 'विज्ञापन पोर्टल',
+      'featured': 'विशेष',
+      'trending': 'ट्रेंडिंग',
+      'recently_added': 'हाल ही में जोड़ा गया',
+      'popular_series': 'लोकप्रिय वेब सीरीज़',
+      'continue_watching': 'देखना जारी रखें',
+      'recommended': 'आपके लिए सुझाव',
+      'search_hint': 'शीर्षक, क्रिएटर, शैली खोजें...',
+      'watch_now': 'अभी देखें',
+      'subscribe': 'सदस्यता लें',
+      'login': 'लॉग इन करें',
+      'register': 'खाता बनाएं',
+      'logout': 'लॉग आउट',
+      'support': 'सहायता और शिकायत',
+    },
+  };
+
+  static String tr(String lang, String key) {
+    return _values[lang]?[key] ?? _values['en']?[key] ?? key;
+  }
+}
